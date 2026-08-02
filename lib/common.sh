@@ -25,11 +25,13 @@ load_env() {
   source "${env_file}"
   set +a
 
-  export CORTEX_BASE_DOMAIN="${CORTEX_BASE_DOMAIN:-cortex.local}"
+  export CORTEX_BASE_DOMAIN="${CORTEX_BASE_DOMAIN:-cortex.test}"
   export CORTEX_APP_HOST="${CORTEX_APP_HOST:-app.${CORTEX_BASE_DOMAIN}}"
   export CORTEX_AUTH_HOST="${CORTEX_AUTH_HOST:-auth.${CORTEX_BASE_DOMAIN}}"
   export CORTEX_STORAGE_HOST="${CORTEX_STORAGE_HOST:-storage.${CORTEX_BASE_DOMAIN}}"
   export CORTEX_SCHEME="${CORTEX_SCHEME:-http}"
+  export RANCHER_HOST="${RANCHER_HOST:-rancher.${CORTEX_BASE_DOMAIN}}"
+  export RANCHER_BOOTSTRAP_PASSWORD="${RANCHER_BOOTSTRAP_PASSWORD:-admin}"
   export CLUSTER_NAME="${CLUSTER_NAME:-cortex}"
   export BACKEND_IMAGE="${BACKEND_IMAGE:-cortex-backend:latest}"
   export FRONTEND_IMAGE="${FRONTEND_IMAGE:-cortex-frontend:latest}"
@@ -37,6 +39,7 @@ load_env() {
   export APP_URL="${CORTEX_SCHEME}://${CORTEX_APP_HOST}"
   export AUTH_URL="${CORTEX_SCHEME}://${CORTEX_AUTH_HOST}"
   export STORAGE_URL="${CORTEX_SCHEME}://${CORTEX_STORAGE_HOST}"
+  export RANCHER_URL="https://${RANCHER_HOST}"
 
   # Host folder for Postgres + MinIO (survives k3d cluster delete).
   local data_dir="${CORTEX_DATA_DIR:-${DEPLOY_DIR}/data}"
@@ -48,6 +51,15 @@ load_env() {
   export DATA_MINIO_DIR="${DATA_DIR}/minio"
 
   export NAMESPACE=cortex
+
+  # Rancher Fleet CD — GitRepo watches this repo/branch/path (see fleet/README.md).
+  export GIT_REPO_URL="${GIT_REPO_URL:-}"
+  export GIT_DEPLOY_BRANCH="${GIT_DEPLOY_BRANCH:-master}"
+  export FLEET_BUNDLE_PATH="${FLEET_BUNDLE_PATH:-fleet/bundle}"
+  export FLEET_GITREPO_NAME="${FLEET_GITREPO_NAME:-cortex}"
+  export FLEET_NAMESPACE="${FLEET_NAMESPACE:-fleet-default}"
+  export FLEET_POLLING_INTERVAL="${FLEET_POLLING_INTERVAL:-15s}"
+  export FLEET_BUNDLE_DIR="${DEPLOY_DIR}/${FLEET_BUNDLE_PATH}"
 }
 
 require_commands() {
@@ -69,8 +81,22 @@ Add these lines to /etc/hosts (or point real DNS A-records at this machine):
   127.0.0.1  ${CORTEX_APP_HOST}
   127.0.0.1  ${CORTEX_AUTH_HOST}
   127.0.0.1  ${CORTEX_STORAGE_HOST}
+  127.0.0.1  ${RANCHER_HOST}
+
+Avoid *.local domains on macOS — mDNS adds ~5s per DNS lookup. Prefer cortex.test (default).
 
 EOF
+}
+
+# macOS resolves .local via mDNS first (5s timeout). Warn when deploy uses it.
+warn_if_local_domain() {
+  if [[ "${CORTEX_BASE_DOMAIN}" == *.local || "${CORTEX_APP_HOST}" == *.local || "${RANCHER_HOST}" == *.local ]]; then
+    echo ""
+    echo "⚠️  WARNING: ${CORTEX_BASE_DOMAIN} uses the .local TLD."
+    echo "    On macOS each browser request to app/auth/storage can stall ~5s (mDNS)."
+    echo "    Switch .env to cortex.test and update /etc/hosts, then re-run ./up.sh --skip-cluster"
+    echo ""
+  fi
 }
 
 print_urls() {

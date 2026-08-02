@@ -1,0 +1,8 @@
+# Rancher Fleet app bundle — continuous deployment from Git.
+# Fleet watches GIT_DEPLOY_BRANCH and applies fleet/bundle/ to the cluster.
+
+defaultNamespace: cortex
+
+labels:
+  app.kubernetes.io/name: cortex
+  app.kubernetes.io/managed-by: fleet

@@ -75,6 +75,10 @@ spec:
               value: "${APP_URL}"
             - name: CORTEX_SECRETS_KEY
               value: "${CORTEX_SECRETS_KEY}"
+            - name: SPRING_JPA_SHOW_SQL
+              value: "false"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0"
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
@@ -89,8 +93,8 @@ spec:
             periodSeconds: 15
           resources:
             requests:
-              memory: "512Mi"
-              cpu: "250m"
-            limits:
-              memory: "1Gi"
+              memory: "768Mi"
               cpu: "500m"
+            limits:
+              memory: "1536Mi"
+              cpu: "1500m"

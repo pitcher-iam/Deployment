@@ -64,11 +64,11 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              memory: "768Mi"
-              cpu: "250m"
-            limits:
               memory: "1Gi"
               cpu: "500m"
+            limits:
+              memory: "1536Mi"
+              cpu: "1000m"
           volumeMounts:
             - name: realm-import
               mountPath: /opt/keycloak/data/import

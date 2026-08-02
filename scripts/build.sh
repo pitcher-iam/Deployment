@@ -11,6 +11,7 @@ docker build -t "${BACKEND_IMAGE}" "${REPO_ROOT}/backend"
 docker build \
   --build-arg VITE_API_URL=/api \
   --build-arg "VITE_KEYCLOAK_URL=${AUTH_URL}" \
+  --build-arg "VITE_BUILD_STAMP=${AUTH_URL}-$(date +%s)" \
   -t "${FRONTEND_IMAGE}" \
   "${REPO_ROOT}/frontend"
 

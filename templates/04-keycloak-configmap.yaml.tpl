@@ -9,6 +9,9 @@ data:
       "id": "cortex",
       "realm": "cortex",
       "enabled": true,
+      "accessTokenLifespan": 900,
+      "ssoSessionIdleTimeout": 3600,
+      "ssoSessionMaxLifespan": 36000,
       "users": [
         {
           "username": "owner",

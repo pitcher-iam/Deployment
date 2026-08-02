@@ -23,17 +23,19 @@ cp .env.example .env    # edit domains if you like
 ./up.sh
 ```
 
-Add the printed `/etc/hosts` lines, then open **http://app.cortex.local** (or your custom `CORTEX_APP_HOST`).
+Add the printed `/etc/hosts` lines, then open **http://app.cortex.test** (or your custom `CORTEX_APP_HOST`).
+
+> **macOS:** avoid `*.cortex.local` — the `.local` TLD triggers mDNS and adds ~5 seconds to every HTTP request. Use `cortex.test` (default) instead.
 
 ## Custom domains
 
 Edit `.env`:
 
 ```sh
-CORTEX_BASE_DOMAIN=cortex.local
-CORTEX_APP_HOST=app.cortex.local
-CORTEX_AUTH_HOST=auth.cortex.local
-CORTEX_STORAGE_HOST=storage.cortex.local
+CORTEX_BASE_DOMAIN=cortex.test
+CORTEX_APP_HOST=app.cortex.test
+CORTEX_AUTH_HOST=auth.cortex.test
+CORTEX_STORAGE_HOST=storage.cortex.test
 CORTEX_SCHEME=http
 ```
 
@@ -54,7 +56,33 @@ Point real DNS A-records at the server IP when not using `/etc/hosts`.
 | `./cluster-up.sh` | Create k3d cluster only |
 | `./cluster-down.sh` | Delete k3d cluster only |
 | `./scripts/render.sh` | Render templates → `rendered/` |
-| `./scripts/verify.sh` | Curl health + OIDC issuer checks |
+| `./scripts/render-fleet.sh` | Render templates → `fleet/bundle/manifests/` for Fleet CD |
+| `./fleet/install.sh` | Register Fleet GitRepo in Rancher (after `rancher-up.sh`) |
+| `./rancher-up.sh` | Install Rancher Manager (see [RANCHER.md](./RANCHER.md)) |
+| `./rancher-down.sh` | Uninstall Rancher |
+
+Full details: **[deploy/RANCHER.md](./RANCHER.md)** (~1–2 GB extra RAM).
+
+### Fleet CD (GitOps)
+
+Rancher Fleet deploys from `fleet/bundle/` on branch `GIT_DEPLOY_BRANCH`. See **[fleet/README.md](./fleet/README.md)**.
+
+```sh
+./scripts/render-fleet.sh && git push origin master
+./fleet/install.sh   # once, after rancher-up.sh
+```
+
+## Rancher (optional)
+
+Install [Rancher Manager](https://rancher.com/) on the same k3d cluster for Kubernetes UI + Fleet CD:
+
+```sh
+brew install helm
+./rancher-up.sh
+# → https://rancher.cortex.test
+```
+
+Full details: **[RANCHER.md](./RANCHER.md)** (~1–2 GB extra RAM).
 
 ## Folder layout
 
@@ -68,6 +96,9 @@ deploy/
 ├── templates/            # ${VAR} templates (ingress, keycloak, backend, …)
 ├── rendered/             # generated output (gitignored)
 ├── data/                 # persistent Postgres + MinIO (gitignored contents)
+├── rancher/              # Helm values template for Rancher
+├── fleet/                # Rancher Fleet app bundle + GitRepo installer
+├── RANCHER.md            # Rancher install guide
 └── scripts/              # render, build, verify, wipe-data
 ```
 
@@ -112,6 +143,10 @@ Internal cluster DNS (`postgres`, `redis`, `keycloak:8080`) is unchanged. Only b
 | Blank page after load | Rebuild frontend: `./up.sh` (Keycloak URL is baked at build time) |
 | Keycloak redirect error | Check `CORTEX_APP_HOST` matches realm `redirectUris` in rendered configmap |
 | Artwork upload fails | `CORTEX_STORAGE_HOST` must resolve in the browser; check `AWS_S3_PUBLIC_ENDPOINT` in rendered backend |
+| Admin reports crash (`crypto.randomUUID`) | Fixed via UUID polyfill — rebuild frontend image after pull |
+| Frequent logouts | Token refresh on 401 + longer Keycloak session; rebuild frontend/backend |
+| Sluggish UI on macOS | **Do not use `*.local` domains** — mDNS adds ~5s per DNS lookup; default is now `cortex.test` |
+| Sluggish UI | Rebuild frontend (gzip + non-blocking auth boot); backend production-board N+1 fixed |
 | Port 80 in use | Set `K3D_HTTP_PORT=8080` in `.env` and use `http://app.cortex.local:8080` |
 | Image pull errors | Ensure `k3d image import` ran — use full `./up.sh`, not `kubectl apply` alone |
 
