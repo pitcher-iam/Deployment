@@ -10,8 +10,8 @@ fleet/
 ├── gitrepo.yaml.tpl        # GitRepo CR (rendered from .env)
 └── bundle/                 # Fleet app bundle (this path is watched by Git)
     ├── fleet.yaml          # Bundle metadata (namespace, labels)
-    ├── kustomization.yaml
-    └── manifests/          # Rendered K8s YAML (commit to Git)
+    ├── 00-namespace.yaml   # Rendered manifests (flat — Fleet requirement)
+    └── …
 ```
 
 ## Configure `.env`
@@ -28,11 +28,13 @@ FLEET_GITREPO_NAME=cortex
 
 ```sh
 ./rancher-up.sh                    # Rancher + Fleet controller
-./scripts/render-fleet.sh          # templates → fleet/bundle/manifests/
+./scripts/render-fleet.sh          # templates → fleet/bundle/*.yaml
 git add fleet/bundle && git commit -m "fleet: initial bundle"
-git push origin ${GIT_DEPLOY_BRANCH}
+git push origin master             # required — Fleet reads from GitHub, not your laptop
 ./fleet/install.sh                 # register GitRepo in Rancher
 ```
+
+> **Stalled / no resource found at fleet/bundle** — the bundle is not on GitHub yet. Run `git push` after `render-fleet.sh`.
 
 ## Continuous deployment workflow
 
